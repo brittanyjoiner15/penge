@@ -5,6 +5,7 @@ import { getPayments, logPayment } from '@/lib/payments';
 import { buildCelebration } from '@/lib/celebration';
 import type { Payment } from '@/lib/supabase/types';
 import { formatMoneyCents } from '@/lib/format';
+import { daysSinceLastPayment, estimatePaymentSplit } from '@/lib/interest';
 
 export function LogPayment() {
   const { debt, setDebt } = useDebt();
@@ -29,6 +30,8 @@ export function LogPayment() {
   }
 
   const current = Number(debt.current_balance);
+  const apr = Number(debt.interest_rate);
+  const interestDays = daysSinceLastPayment(paymentsBefore);
   const amountNum = Number(amount);
   const balanceNum = Number(balanceAfter);
 
@@ -88,7 +91,7 @@ export function LogPayment() {
       </header>
 
       <p className="text-sm text-slate-400">
-        Enter what you paid and we’ll estimate your new balance. Current balance:{' '}
+        Enter what you paid and we’ll estimate the interest and your new balance. Current balance:{' '}
         <span className="text-slate-200">{formatMoneyCents(current)}</span>
       </p>
 
@@ -110,7 +113,7 @@ export function LogPayment() {
                 setBalanceAfter(
                   v === '' || !(paid >= 0)
                     ? ''
-                    : Math.max(0, Math.round((current - paid) * 100) / 100).toFixed(2),
+                    : estimatePaymentSplit(current, apr, interestDays, paid).balanceAfter.toFixed(2),
                 );
               }
             }}
@@ -135,7 +138,8 @@ export function LogPayment() {
           />
           {!balanceEdited && balanceAfter !== '' && (
             <span className="text-xs text-slate-500">
-              Estimated. If interest was added, change this to match your statement.
+              Estimated from your {apr}% APR over {interestDays} days. If your statement
+              shows a different balance, enter that instead.
             </span>
           )}
         </label>
@@ -152,6 +156,7 @@ export function LogPayment() {
 
         {principalPreview != null && interestPreview != null && (
           <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-sm text-slate-300">
+            {!balanceEdited && 'About '}
             {formatMoneyCents(principalPreview)} to principal ·{' '}
             {formatMoneyCents(interestPreview)} to interest
           </p>
