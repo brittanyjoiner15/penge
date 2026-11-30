@@ -1,0 +1,29 @@
+# Netlify build + hosting config for the Penge PWA.
+# Env vars (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY) are set per-site in the
+# Netlify dashboard / CLI, not here — this file is committed, so no secrets.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Single-page-app fallback: Penge is client-routed and lives behind login, so
+# any deep link must serve index.html rather than 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# The service worker and manifest must never be cached stale, so new deploys
+# are picked up promptly.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
