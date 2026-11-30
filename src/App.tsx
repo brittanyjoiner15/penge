@@ -1,16 +1,25 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from '@/lib/auth/AuthProvider';
+import { ProtectedArea } from '@/app/ProtectedArea';
+import { RootRedirect } from '@/app/RootRedirect';
+import { SignIn } from '@/features/auth/SignIn';
+import { Onboarding } from '@/features/onboarding/Onboarding';
+import { Home } from '@/features/home/Home';
+
 export default function App() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-slate-950 p-6 text-slate-100">
-      <p className="text-sm font-medium tracking-widest text-emerald-400 uppercase">
-        Penge
-      </p>
-      <h1 className="max-w-md text-center text-2xl font-semibold text-balance">
-        See the progress your balance hides.
-      </h1>
-      <p className="max-w-sm text-center text-slate-400">
-        Scaffold is up and running. Next: data model &amp; auth, then the
-        gamification math behind the progress screens.
-      </p>
-    </main>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/signin" element={<SignIn />} />
+          <Route element={<ProtectedArea />}>
+            <Route index element={<RootRedirect />} />
+            <Route path="/onboarding" element={<Onboarding />} />
+            <Route path="/home" element={<Home />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
