@@ -47,6 +47,18 @@ Single debt per user in v1 (see `product-plan.md`).
 - `member_id` — who reacted
 - `emoji` / `message`
 
+## `comparisons`
+User-defined reference points for the concrete "that's X" comparisons (see
+`product-plan.md` — comparisons are user-customizable in v1).
+- `id`
+- `user_id` — owner
+- `label` — e.g. "a trip to Japan"
+- `amount` — the reference dollar amount, e.g. `4000`
+- `created_at`
+
+A small default set may be seeded per user on debt setup so the feature isn't
+empty on day one; those seeded rows are editable/deletable like any other.
+
 ## Access rules (sketch)
 
 - A debt's owner has full read/write on their own `debts` and `payments`.

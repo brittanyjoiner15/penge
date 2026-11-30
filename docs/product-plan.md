@@ -37,18 +37,32 @@
 5. **Cheer squad** — invite link/flow, member list, activity feed of
    reactions on past payments.
 
-## Open product questions to resolve before/while building
+## Resolved product decisions
 
-- What's the actual UX for inviting a cheer squad member without email
-  sending infra in place yet? (shareable link + in-app join flow is the
-  likely v1 answer — needs a decision before building that screen)
-- How is the debt-free date projected — off the minimum payment, the user's
-  recent payment pace, or both shown side by side?
-- What happens on a strategy of IDR/PSLF — does the app simply suppress the
-  "extra payment" celebration language, or actively explain why paying more
-  isn't necessarily better for that user?
-- Milestone comparisons ("a year of car payments") — are these
-  user-customizable or system-generated from fixed reference amounts?
+These were the open questions. Resolved 2026-11-30 before scaffolding:
+
+- **Cheer squad invite UX** — shareable, token-based link + in-app join flow.
+  No email infra needed in v1. The owner generates an invite link (backed by
+  `cheer_squad_members.invite_token`) and shares it however they like. The
+  invitee opens the link, signs in via Supabase Auth, the token is validated
+  server-side, and their `member_id` is attached with status → `accepted`.
+- **Debt-free date projection** — show **both**, leading with the user's
+  recent pace. The pace-based date is the hero number; the minimums-only date
+  is shown as a faded baseline. The *gap between them* ("your extra effort
+  bought you ~6 years") carries the motivation, matching the vision's "show
+  the freedom date moving." Pace is a rolling 3-month average so a single
+  unusual payment doesn't swing the projection wildly.
+- **IDR/PSLF handling (v1)** — suppress the "extra payment" celebration
+  language and show a short explainer about why paying more isn't necessarily
+  better for forgiveness-track borrowers. Keep the otherwise-standard screens.
+  A fuller reframe (qualifying-payments counter like 48/120, forgiveness date
+  as the hero metric instead of a payoff date) is deferred past v1.
+- **Milestone comparisons** — **user-customizable**. The user defines their
+  own reference points (e.g. "a trip to Japan = $4,000") and comparisons are
+  computed against those. More meaningful than a fixed system list, at the
+  cost of a little onboarding/settings surface and a place to store them (see
+  `data-model.md`). A small default set can be seeded so the feature isn't
+  empty on day one.
 
 ## Build phases (sequencing, once we start writing code again)
 
