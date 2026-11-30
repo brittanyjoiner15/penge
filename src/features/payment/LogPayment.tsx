@@ -5,6 +5,7 @@ import { getPayments, logPayment } from '@/lib/payments';
 import { buildCelebration } from '@/lib/celebration';
 import type { Payment } from '@/lib/supabase/types';
 import { formatMoneyCents } from '@/lib/format';
+import { daysSinceLastPayment, estimatePaymentSplit } from '@/lib/interest';
 
 export function LogPayment() {
   const { debt, setDebt } = useDebt();
@@ -12,6 +13,8 @@ export function LogPayment() {
 
   const [amount, setAmount] = useState('');
   const [balanceAfter, setBalanceAfter] = useState('');
+  // Once the user types their own new balance, stop auto-filling it.
+  const [balanceEdited, setBalanceEdited] = useState(false);
   const [note, setNote] = useState('');
   const [paymentsBefore, setPaymentsBefore] = useState<Payment[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -27,6 +30,8 @@ export function LogPayment() {
   }
 
   const current = Number(debt.current_balance);
+  const apr = Number(debt.interest_rate);
+  const interestDays = daysSinceLastPayment(paymentsBefore);
   const amountNum = Number(amount);
   const balanceNum = Number(balanceAfter);
 
@@ -86,7 +91,7 @@ export function LogPayment() {
       </header>
 
       <p className="text-sm text-slate-400">
-        Two numbers from your statement. Current balance:{' '}
+        Enter what you paid and we’ll estimate the interest and your new balance. Current balance:{' '}
         <span className="text-slate-200">{formatMoneyCents(current)}</span>
       </p>
 
@@ -100,7 +105,18 @@ export function LogPayment() {
             step="0.01"
             required
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setAmount(v);
+              if (!balanceEdited) {
+                const paid = Number(v);
+                setBalanceAfter(
+                  v === '' || !(paid >= 0)
+                    ? ''
+                    : estimatePaymentSplit(current, apr, interestDays, paid).balanceAfter.toFixed(2),
+                );
+              }
+            }}
             className={inputClass}
           />
         </label>
@@ -114,9 +130,18 @@ export function LogPayment() {
             step="0.01"
             required
             value={balanceAfter}
-            onChange={(e) => setBalanceAfter(e.target.value)}
+            onChange={(e) => {
+              setBalanceAfter(e.target.value);
+              setBalanceEdited(e.target.value !== '');
+            }}
             className={inputClass}
           />
+          {!balanceEdited && balanceAfter !== '' && (
+            <span className="text-xs text-slate-500">
+              Estimated from your {apr}% APR over {interestDays} days. If your statement
+              shows a different balance, enter that instead.
+            </span>
+          )}
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
@@ -131,6 +156,7 @@ export function LogPayment() {
 
         {principalPreview != null && interestPreview != null && (
           <p className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-sm text-slate-300">
+            {!balanceEdited && 'About '}
             {formatMoneyCents(principalPreview)} to principal ·{' '}
             {formatMoneyCents(interestPreview)} to interest
           </p>
