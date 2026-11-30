@@ -20,3 +20,13 @@ export function formatMoney(amount: number): string {
 export function formatMoneyCents(amount: number): string {
   return usdCents.format(amount);
 }
+
+const monthYear = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  year: 'numeric',
+});
+
+/** Short month + year, e.g. "Mar 2039" — for projected dates. */
+export function formatMonthYear(date: Date): string {
+  return monthYear.format(date);
+}

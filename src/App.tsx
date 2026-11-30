@@ -5,6 +5,8 @@ import { RootRedirect } from '@/app/RootRedirect';
 import { SignIn } from '@/features/auth/SignIn';
 import { Onboarding } from '@/features/onboarding/Onboarding';
 import { Home } from '@/features/home/Home';
+import { LogPayment } from '@/features/payment/LogPayment';
+import { Celebration } from '@/features/payment/Celebration';
 
 export default function App() {
   return (
@@ -16,6 +18,8 @@ export default function App() {
             <Route index element={<RootRedirect />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route path="/home" element={<Home />} />
+            <Route path="/log" element={<LogPayment />} />
+            <Route path="/celebrate" element={<Celebration />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

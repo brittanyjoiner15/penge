@@ -302,6 +302,31 @@ export type Database = {
       can_access_payment: { Args: { _payment_id: string }; Returns: boolean }
       is_accepted_cheer_member: { Args: { _debt_id: string }; Returns: boolean }
       is_debt_owner: { Args: { _debt_id: string }; Returns: boolean }
+      log_payment: {
+        Args: {
+          _amount: number
+          _balance_after: number
+          _debt_id: string
+          _note?: string
+        }
+        Returns: {
+          amount: number
+          balance_after: number
+          created_at: string
+          debt_id: string
+          id: string
+          interest_portion: number
+          note: string | null
+          paid_at: string
+          principal_portion: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       shares_cheer_connection: {
         Args: { _profile_id: string }
         Returns: boolean
