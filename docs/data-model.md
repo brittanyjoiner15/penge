@@ -61,6 +61,18 @@ instead. Managed in Settings, with one-tap suggestions instead of seeded rows.
 A small default set may be seeded per user on debt setup so the feature isn't
 empty on day one; those seeded rows are editable/deletable like any other.
 
+## `skips`
+The skip log: purchases the user was tempted by and didn't make. Skips since
+the last payment form a "jar" the app nudges adding to the next payment
+(skipping only helps the debt once the money goes to it). Not nudged for
+IDR/PSLF borrowers. Private to the owner.
+- `id`
+- `user_id` — owner
+- `label` — e.g. "a takeout night"
+- `amount`
+- `skipped_at`
+- `created_at`
+
 ## Access rules (sketch)
 
 - A debt's owner has full read/write on their own `debts` and `payments`.

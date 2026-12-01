@@ -9,6 +9,7 @@ export type Payment = Tables['payments']['Row'];
 export type CheerSquadMember = Tables['cheer_squad_members']['Row'];
 export type Cheer = Tables['cheers']['Row'];
 export type Comparison = Tables['comparisons']['Row'];
+export type Skip = Tables['skips']['Row'];
 
 export type DebtInsert = Tables['debts']['Insert'];
 export type PaymentInsert = Tables['payments']['Insert'];

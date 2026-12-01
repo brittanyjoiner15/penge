@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDebt } from '@/app/DebtContext';
+import { useAuth } from '@/lib/auth/AuthProvider';
+import { SkipJar } from './SkipJar';
 import { getComparisons } from '@/lib/comparisons';
 import { getPayments } from '@/lib/payments';
 import type { Comparison, Payment } from '@/lib/supabase/types';
@@ -18,6 +20,7 @@ import { buildIdeas, ideaOfTheDay } from '@/lib/ideas';
 import { extraMonthlyImpact } from '@/lib/whatif';
 
 export function Home() {
+  const { user } = useAuth();
   const { debt } = useDebt();
   const navigate = useNavigate();
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -133,6 +136,15 @@ export function Home() {
           />
         </div>
       </section>
+
+      {user && (
+        <SkipJar
+          userId={user.id}
+          payments={payments}
+          comparisons={comparisons}
+          forgivenessTrack={forgivenessTrack}
+        />
+      )}
 
       {/* Debt-free date: pace hero vs minimums baseline. */}
       <section className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
