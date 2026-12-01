@@ -14,10 +14,10 @@ import {
   principalShare,
   principalShareByMonth,
 } from '@/lib/gamification';
-import { formatMoney, formatMonthYear } from '@/lib/format';
-import { describeInComparison, formatMonthsDuration } from '@/lib/phrasing';
+import { formatMoney } from '@/lib/format';
+import { describeInComparison } from '@/lib/phrasing';
 import { buildIdeas, ideaOfTheDay } from '@/lib/ideas';
-import { extraMonthlyImpact } from '@/lib/whatif';
+import { DebtFreeCard } from './DebtFreeCard';
 
 export function Home() {
   const { user } = useAuth();
@@ -25,12 +25,16 @@ export function Home() {
   const navigate = useNavigate();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [comparisons, setComparisons] = useState<Comparison[]>([]);
-  const [extra, setExtra] = useState(100);
   const [ideaOffset, setIdeaOffset] = useState(0);
 
   useEffect(() => {
-    if (debt) getPayments(debt.id).then(setPayments).catch(() => {});
-    getComparisons().then(setComparisons).catch(() => {});
+    if (debt)
+      getPayments(debt.id)
+        .then(setPayments)
+        .catch(() => {});
+    getComparisons()
+      .then(setComparisons)
+      .catch(() => {});
   }, [debt]);
 
   if (!debt) {
@@ -45,11 +49,19 @@ export function Home() {
 
   const level = computeLevel(paidTotal);
   const projection = computeDebtFreeProjection(
-    { current_balance: current, interest_rate: Number(debt.interest_rate), minimum_payment: Number(debt.minimum_payment) },
+    {
+      current_balance: current,
+      interest_rate: Number(debt.interest_rate),
+      minimum_payment: Number(debt.minimum_payment),
+    },
     payments,
   );
   const avoided = interestAvoided(
-    { current_balance: current, interest_rate: Number(debt.interest_rate), minimum_payment: Number(debt.minimum_payment) },
+    {
+      current_balance: current,
+      interest_rate: Number(debt.interest_rate),
+      minimum_payment: Number(debt.minimum_payment),
+    },
     payments,
   );
   const lastShare = payments.length > 0 ? principalShare(payments[0]) : null;
@@ -61,7 +73,8 @@ export function Home() {
     })),
   );
   const firstShare = shareTrend.length >= 2 ? shareTrend[0] : null;
-  const latestShare = shareTrend.length >= 2 ? shareTrend[shareTrend.length - 1] : null;
+  const latestShare =
+    shareTrend.length >= 2 ? shareTrend[shareTrend.length - 1] : null;
 
   const streak = monthlyStreak(payments);
   const comparison = describeInComparison(
@@ -75,10 +88,11 @@ export function Home() {
     rate: Number(debt.interest_rate),
     monthly: projection.pace?.monthlyPayment ?? Number(debt.minimum_payment),
   };
-  const whatIf = extraMonthlyImpact(snapshot, extra);
   const ideas = buildIdeas(snapshot);
   const idea =
-    ideas.length > 0 ? ideas[(ideaOfTheDay(ideas) + ideaOffset) % ideas.length] : null;
+    ideas.length > 0
+      ? ideas[(ideaOfTheDay(ideas) + ideaOffset) % ideas.length]
+      : null;
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 bg-slate-950 p-6 text-slate-100">
@@ -86,13 +100,14 @@ export function Home() {
         <p className="text-sm font-medium tracking-widest text-emerald-400 uppercase">
           Penge
         </p>
-
       </header>
 
       {/* Hero: count up, not down. */}
       <section className="flex flex-col items-center gap-1 text-center">
         <p className="text-sm text-slate-400">Paid off on {debt.name}</p>
-        <p className="text-5xl font-bold text-emerald-400">{formatMoney(paidTotal)}</p>
+        <p className="text-5xl font-bold text-emerald-400">
+          {formatMoney(paidTotal)}
+        </p>
         <p className="text-sm text-slate-500">
           {formatMoney(current)} to go of {formatMoney(original)}
         </p>
@@ -139,45 +154,15 @@ export function Home() {
         />
       )}
 
-      {/* Debt-free date: pace hero vs minimums baseline. */}
-      <section className="flex flex-col gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-        <p className="text-sm text-slate-400">Debt-free date</p>
-        {projection.pace?.date && !forgivenessTrack ? (
-          <>
-            <p className="text-2xl font-semibold text-emerald-400">
-              {formatMonthYear(projection.pace.date)}
-            </p>
-            {projection.minimums.date && (
-              <p className="text-sm text-slate-500">
-                at your recent pace · {formatMonthYear(projection.minimums.date)} on
-                minimums
-              </p>
-            )}
-            {projection.monthsSaved != null && projection.monthsSaved > 0 && (
-              <p className="text-sm text-emerald-300">
-                Your pace is {formatMonthsDuration(projection.monthsSaved)} ahead of
-                the minimum.
-              </p>
-            )}
-          </>
-        ) : projection.minimums.date ? (
-          <>
-            <p className="text-2xl font-semibold text-slate-100">
-              {formatMonthYear(projection.minimums.date)}
-            </p>
-            <p className="text-sm text-slate-500">
-              {payments.length === 0
-                ? 'on your minimum payment — log a payment to see your real pace'
-                : 'on your minimum payment'}
-            </p>
-          </>
-        ) : (
-          <p className="text-sm text-slate-500">
-            Your minimum payment barely covers interest — even a little extra moves
-            this a lot.
-          </p>
-        )}
-      </section>
+      {/* Debt-free date + stackable what-if scenarios. */}
+      <DebtFreeCard
+        projection={projection}
+        balance={current}
+        rate={Number(debt.interest_rate)}
+        monthly={snapshot.monthly}
+        forgivenessTrack={forgivenessTrack}
+        hasPayments={payments.length > 0}
+      />
 
       {/* Interest avoided + principal share (suppressed for forgiveness track). */}
       {!forgivenessTrack && (avoided != null || lastShare != null) && (
@@ -194,53 +179,25 @@ export function Home() {
         </section>
       )}
 
-      {!forgivenessTrack && firstShare && latestShare && latestShare.share > firstShare.share && (
-        <section className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-sm">
-          <p className="text-slate-400">Quiet win</p>
-          <p className="mt-1 text-slate-200">
-            In {formatMonth(firstShare.month)},{' '}
-            <span className="font-semibold">{Math.round(firstShare.share * 100)}%</span> of
-            your payment hit principal. Now it’s{' '}
-            <span className="font-semibold text-emerald-300">
-              {Math.round(latestShare.share * 100)}%
-            </span>
-            .
-          </p>
-        </section>
-      )}
-
-      {!forgivenessTrack && whatIf && (
-        <section className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/50 p-4">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-slate-400">What if I paid more?</span>
-            <span className="font-semibold text-slate-100 tabular-nums">
-              +{formatMoney(extra)}/mo
-            </span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={1000}
-            step={25}
-            value={extra}
-            onChange={(e) => setExtra(Number(e.target.value))}
-            aria-label="Extra per month"
-            className="w-full accent-emerald-500"
-          />
-          {extra === 0 ? (
-            <p className="text-sm text-slate-500">Slide to see what a little extra does.</p>
-          ) : (
-            <p className="text-sm text-slate-200">
-              Debt-free{' '}
+      {!forgivenessTrack &&
+        firstShare &&
+        latestShare &&
+        latestShare.share > firstShare.share && (
+          <section className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 text-sm">
+            <p className="text-slate-400">Quiet win</p>
+            <p className="mt-1 text-slate-200">
+              In {formatMonth(firstShare.month)},{' '}
+              <span className="font-semibold">
+                {Math.round(firstShare.share * 100)}%
+              </span>{' '}
+              of your payment hit principal. Now it’s{' '}
               <span className="font-semibold text-emerald-300">
-                {whatIf.date ? formatMonthYear(whatIf.date) : 'sooner'}
+                {Math.round(latestShare.share * 100)}%
               </span>
-              {whatIf.monthsSaved > 0 && <> · {formatMonthsDuration(whatIf.monthsSaved)} sooner</>}
-              {' '}· {formatMoney(whatIf.interestSaved)} less interest
+              .
             </p>
-          )}
-        </section>
-      )}
+          </section>
+        )}
 
       {!forgivenessTrack && idea && (
         <section className="flex flex-col gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4">
@@ -264,18 +221,20 @@ export function Home() {
 
       {forgivenessTrack && (
         <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
-          You’re on a forgiveness-track plan, so Penge focuses on consistency, not
-          paying extra — overpaying can reduce what’s forgiven.
+          You’re on a forgiveness-track plan, so Penge focuses on consistency,
+          not paying extra — overpaying can reduce what’s forgiven.
         </p>
       )}
-
     </main>
   );
 }
 
 function formatMonth(yyyyMm: string): string {
   const [y, m] = yyyyMm.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  return new Date(y, m - 1, 1).toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
