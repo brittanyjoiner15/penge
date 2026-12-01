@@ -21,6 +21,7 @@ import {
   timeLeft,
 } from '@/lib/tradeoff';
 import { NavLink } from 'react-router-dom';
+import { posthog } from '@/lib/analytics';
 
 const GUT_CHECKS = [
   'Would you still want it in a week?',
@@ -38,14 +39,25 @@ export function Pause() {
   const [hourly, setHourly] = useState<number | null>(null);
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
-  const [flash, setFlash] = useState<{ kind: Decision; text: string; key: number } | null>(null);
+  const [flash, setFlash] = useState<{
+    kind: Decision;
+    text: string;
+    key: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    getImpulses().then(setItems).catch(() => {});
-    getHourlyPay().then(setHourly).catch(() => {});
-    if (debt) getPayments(debt.id).then(setPayments).catch(() => {});
+    getImpulses()
+      .then(setItems)
+      .catch(() => {});
+    getHourlyPay()
+      .then(setHourly)
+      .catch(() => {});
+    if (debt)
+      getPayments(debt.id)
+        .then(setPayments)
+        .catch(() => {});
   }, [debt]);
 
   if (!debt || !user) return null;
@@ -69,7 +81,10 @@ export function Pause() {
 
   const amountNum = Number(amount);
   const valid = label.trim() !== '' && amountNum > 0;
-  const tradeoff = amountNum > 0 ? computeTradeoff(amountNum, snapshot, paidTotal, hourly) : null;
+  const tradeoff =
+    amountNum > 0
+      ? computeTradeoff(amountNum, snapshot, paidTotal, hourly)
+      : null;
 
   const waiting = items.filter((i) => i.status === 'waiting');
   const ready = waiting.filter((i) => readyToDecide(i.decide_after));
@@ -95,6 +110,11 @@ export function Pause() {
     try {
       const created = await addImpulse(user.id, label, amountNum, kind);
       setItems((prev) => [created, ...prev]);
+      posthog.capture('impulse_decided', {
+        decision: kind,
+        after_cooling_off: false,
+        has_hourly_pay: hourly != null,
+      });
       celebrate(kind, label.trim(), amountNum);
       setLabel('');
       setAmount('');
@@ -110,6 +130,12 @@ export function Pause() {
     try {
       const updated = await decideImpulse(user.id, item, kind);
       setItems((prev) => prev.map((i) => (i.id === item.id ? updated : i)));
+      // after_cooling_off: this came back from the 48h "waiting" list.
+      posthog.capture('impulse_decided', {
+        decision: kind,
+        after_cooling_off: true,
+        has_hourly_pay: hourly != null,
+      });
       celebrate(kind, item.label, Number(item.amount));
     } catch {
       setError('Could not save that. Try again?');
@@ -126,8 +152,12 @@ export function Pause() {
       {flash?.kind === 'skipped' && <Confetti key={flash.key} pieces={90} />}
 
       <header className="flex flex-col gap-1 pt-4">
-        <p className="text-sm font-medium tracking-widest text-emerald-400 uppercase">Pause</p>
-        <h1 className="text-2xl font-semibold">Tempted? Weigh it here first.</h1>
+        <p className="text-sm font-medium tracking-widest text-emerald-400 uppercase">
+          Pause
+        </p>
+        <h1 className="text-2xl font-semibold">
+          Tempted? Weigh it here first.
+        </h1>
         {decided.length > 0 && (
           <p className="text-sm text-slate-400">
             You’ve let go of{' '}
@@ -154,7 +184,9 @@ export function Pause() {
       {/* 48 hours are up: decide now. */}
       {ready.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-medium text-amber-300">Ready to decide</h2>
+          <h2 className="text-sm font-medium text-amber-300">
+            Ready to decide
+          </h2>
           {ready.map((item) => (
             <div
               key={item.id}
@@ -166,7 +198,9 @@ export function Pause() {
                   {formatMoney(Number(item.amount))}
                 </span>
               </div>
-              <p className="text-sm text-slate-400">48 hours later. Do you still want it?</p>
+              <p className="text-sm text-slate-400">
+                48 hours later. Do you still want it?
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -217,12 +251,15 @@ export function Pause() {
           <div className="flex flex-col gap-2 text-sm">
             {forgivenessTrack ? (
               <p className="text-slate-200">
-                That’s <span className="font-semibold">{formatMoney(amountNum)}</span> you could
-                keep in savings instead.
+                That’s{' '}
+                <span className="font-semibold">{formatMoney(amountNum)}</span>{' '}
+                you could keep in savings instead.
               </p>
             ) : (
               <>
-                <p className="text-slate-400">If this went to your loan instead:</p>
+                <p className="text-slate-400">
+                  If this went to your loan instead:
+                </p>
                 <ul className="flex flex-col gap-1.5">
                   <li>
                     📅 Debt-free{' '}
@@ -258,7 +295,10 @@ export function Pause() {
                 of work
               </p>
             ) : (
-              <NavLink to="/settings" className="text-xs text-slate-500 underline-offset-2 hover:underline">
+              <NavLink
+                to="/settings"
+                className="text-xs text-slate-500 underline-offset-2 hover:underline"
+              >
                 Add your pay in Settings to see this in hours of work →
               </NavLink>
             )}
@@ -306,7 +346,10 @@ export function Pause() {
           <h2 className="text-sm font-medium text-slate-400">Cooling off</h2>
           <ul className="flex flex-col divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900/50">
             {cooling.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+              <li
+                key={item.id}
+                className="flex items-center justify-between gap-3 p-3 text-sm"
+              >
                 <span className="truncate">{item.label}</span>
                 <span className="flex items-center gap-3">
                   <span className="text-slate-400 tabular-nums">

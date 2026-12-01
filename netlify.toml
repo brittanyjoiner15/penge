@@ -1,5 +1,5 @@
 # Netlify build + hosting config for the Penge PWA.
-# Env vars (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY) are set per-site in the
+# Env vars (VITE_SUPABASE_*, VITE_POSTHOG_*) are set per-site in the
 # Netlify dashboard / CLI, not here — this file is committed, so no secrets.
 
 [build]

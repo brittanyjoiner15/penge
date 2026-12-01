@@ -8,6 +8,7 @@ import {
   getComparisons,
 } from '@/lib/comparisons';
 import { formatMoney } from '@/lib/format';
+import { posthog } from '@/lib/analytics';
 import type { Comparison } from '@/lib/supabase/types';
 import { DebtSettings } from './DebtSettings';
 import { PaySettings } from './PaySettings';
@@ -22,16 +23,24 @@ export function Settings() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    getComparisons().then(setItems).catch(() => setError('Could not load comparisons.'));
+    getComparisons()
+      .then(setItems)
+      .catch(() => setError('Could not load comparisons.'));
   }, []);
 
-  async function add(l: string, a: number) {
+  async function add(l: string, a: number, source: 'suggested' | 'custom') {
     if (!user) return;
     setBusy(true);
     setError(null);
     try {
       const created = await addComparison(user.id, l, a);
-      setItems((prev) => [...prev, created].sort((x, y) => Number(x.amount) - Number(y.amount)));
+      setItems((prev) =>
+        [...prev, created].sort((x, y) => Number(x.amount) - Number(y.amount)),
+      );
+      posthog.capture('comparison_added', {
+        source,
+        comparison_count: items.length + 1,
+      });
     } catch {
       setError('Could not save that one. Try again?');
     } finally {
@@ -46,7 +55,7 @@ export function Settings() {
       setError('Give it a name and an amount above $0.');
       return;
     }
-    await add(label, a);
+    await add(label, a, 'custom');
     setLabel('');
     setAmount('');
   }
@@ -56,6 +65,7 @@ export function Settings() {
     setItems(items.filter((c) => c.id !== id));
     try {
       await deleteComparison(id);
+      posthog.capture('comparison_deleted');
     } catch {
       setItems(prev);
       setError('Could not delete that one.');
@@ -63,7 +73,9 @@ export function Settings() {
   }
 
   const existing = new Set(items.map((c) => c.label.toLowerCase()));
-  const suggestions = SUGGESTED_COMPARISONS.filter((s) => !existing.has(s.label.toLowerCase()));
+  const suggestions = SUGGESTED_COMPARISONS.filter(
+    (s) => !existing.has(s.label.toLowerCase()),
+  );
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-6 bg-slate-950 p-6 text-slate-100">
@@ -82,15 +94,18 @@ export function Settings() {
           <h2 className="text-lg font-semibold">Your comparisons</h2>
           <p className="text-sm text-slate-400">
             Things you’re tempted to spend on but are choosing debt freedom over
-            instead. Penge shows your progress in these terms, like “That’s a trip
-            to Japan, 2 times over.”
+            instead. Penge shows your progress in these terms, like “That’s a
+            trip to Japan, 2 times over.”
           </p>
         </div>
 
         {items.length > 0 && (
           <ul className="flex flex-col divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900/50">
             {items.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+              <li
+                key={c.id}
+                className="flex items-center justify-between gap-3 p-3 text-sm"
+              >
                 <span className="truncate">{c.label}</span>
                 <span className="flex items-center gap-3">
                   <span className="text-slate-400 tabular-nums">
@@ -142,7 +157,7 @@ export function Settings() {
                 key={s.label}
                 type="button"
                 disabled={busy}
-                onClick={() => add(s.label, s.amount)}
+                onClick={() => add(s.label, s.amount, 'suggested')}
                 className="rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:border-emerald-500 hover:text-emerald-300"
               >
                 + {s.label} · {formatMoney(s.amount)}

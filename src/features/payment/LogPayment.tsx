@@ -6,6 +6,7 @@ import { buildCelebration } from '@/lib/celebration';
 import type { Payment } from '@/lib/supabase/types';
 import { formatMoney, formatMoneyCents } from '@/lib/format';
 import { daysSinceLastPayment, estimatePaymentSplit } from '@/lib/interest';
+import { percentPaidOff, posthog } from '@/lib/analytics';
 
 export function LogPayment() {
   const { debt, setDebt } = useDebt();
@@ -24,7 +25,10 @@ export function LogPayment() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (debt) getPayments(debt.id).then(setPaymentsBefore).catch(() => {});
+    if (debt)
+      getPayments(debt.id)
+        .then(setPaymentsBefore)
+        .catch(() => {});
   }, [debt]);
 
   if (!debt) {
@@ -55,7 +59,12 @@ export function LogPayment() {
       setBalanceAfter(
         v === '' || !(paid >= 0)
           ? ''
-          : estimatePaymentSplit(current, apr, interestDays, paid).balanceAfter.toFixed(2),
+          : estimatePaymentSplit(
+              current,
+              apr,
+              interestDays,
+              paid,
+            ).balanceAfter.toFixed(2),
       );
     }
   }
@@ -68,13 +77,22 @@ export function LogPayment() {
     if (!(amountNum >= 0)) return setError('Enter the amount you paid.');
     if (!(balanceNum >= 0)) return setError('Enter your new balance.');
     if (balanceNum > current)
-      return setError('Your new balance can’t be higher than your current balance.');
+      return setError(
+        'Your new balance can’t be higher than your current balance.',
+      );
     if (current - balanceNum > amountNum)
-      return setError('Your balance dropped more than you paid — double-check the numbers.');
+      return setError(
+        'Your balance dropped more than you paid — double-check the numbers.',
+      );
 
     setSubmitting(true);
     try {
-      const newPayment = await logPayment(debt.id, amountNum, balanceNum, note.trim());
+      const newPayment = await logPayment(
+        debt.id,
+        amountNum,
+        balanceNum,
+        note.trim(),
+      );
       const debtAfter = { ...debt, current_balance: balanceNum };
       const celebration = buildCelebration(
         debt,
@@ -83,10 +101,26 @@ export function LogPayment() {
         [newPayment, ...paymentsBefore],
         newPayment,
       );
+      posthog.capture('payment_logged', {
+        payment_number: paymentsBefore.length + 1,
+        days_since_last_payment: paymentsBefore.length ? interestDays : null,
+        // false = they trusted our estimate; true = typed their statement balance.
+        balance_edited_manually: balanceEdited,
+        used_skip_jar: jarAdded,
+        has_note: note.trim() !== '',
+        percent_paid_off: percentPaidOff(
+          Number(debt.original_balance),
+          balanceNum,
+        ),
+        paid_off: balanceNum === 0,
+      });
       setDebt(debtAfter);
       navigate('/celebrate', { replace: true, state: celebration });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not log your payment.');
+      posthog.captureException(err, { flow: 'log_payment' });
+      setError(
+        err instanceof Error ? err.message : 'Could not log your payment.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -106,7 +140,8 @@ export function LogPayment() {
       </header>
 
       <p className="text-sm text-slate-400">
-        Enter what you paid and we’ll estimate the interest and your new balance. Current balance:{' '}
+        Enter what you paid and we’ll estimate the interest and your new
+        balance. Current balance:{' '}
         <span className="text-slate-200">{formatMoneyCents(current)}</span>
       </p>
 
@@ -137,7 +172,8 @@ export function LogPayment() {
           )}
           {jarAdded && (
             <span className="text-xs text-amber-200">
-              Includes {formatMoney(jar)} from your skip jar. Make sure you actually sent it.
+              Includes {formatMoney(jar)} from your skip jar. Make sure you
+              actually sent it.
             </span>
           )}
         </label>
@@ -159,8 +195,8 @@ export function LogPayment() {
           />
           {!balanceEdited && balanceAfter !== '' && (
             <span className="text-xs text-slate-500">
-              Estimated from your {apr}% APR over {interestDays} days. If your statement
-              shows a different balance, enter that instead.
+              Estimated from your {apr}% APR over {interestDays} days. If your
+              statement shows a different balance, enter that instead.
             </span>
           )}
         </label>
