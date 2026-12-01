@@ -12,4 +12,20 @@ body,
 
 body {
   margin: 0;
+  background: #020617; /* slate-950, so the status bar area matches the app */
+  /* Installed app draws under the iOS status bar; keep content below it. */
+  padding-top: env(safe-area-inset-top);
+}
+
+/*
+ * iOS Safari zooms the page when a focused field's font is under 16px, which
+ * shifts the layout sideways and pushes the fixed tab bar off screen. Keep form
+ * fields at 16px on touch devices so that never happens.
+ */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
