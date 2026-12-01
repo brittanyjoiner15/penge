@@ -1,12 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/lib/auth/AuthProvider';
 
 type Mode = 'signin' | 'signup';
 
 export function SignIn() {
   const { session, loading, signIn, signUp } = useAuth();
-  const [mode, setMode] = useState<Mode>('signin');
+  const [searchParams] = useSearchParams();
+  // The landing page links to /signin?mode=signup so new visitors land on sign up.
+  const [mode, setMode] = useState<Mode>(
+    searchParams.get('mode') === 'signup' ? 'signup' : 'signin',
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -56,7 +60,10 @@ export function SignIn() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex w-full max-w-sm flex-col gap-4">
+      <form
+        onSubmit={handleSubmit}
+        className="flex w-full max-w-sm flex-col gap-4"
+      >
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-slate-300">Email</span>
           <input
@@ -73,7 +80,9 @@ export function SignIn() {
           <span className="text-slate-300">Password</span>
           <input
             type="password"
-            autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+            autoComplete={
+              mode === 'signin' ? 'current-password' : 'new-password'
+            }
             required
             minLength={6}
             value={password}
@@ -112,7 +121,7 @@ export function SignIn() {
         className="text-sm text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline"
       >
         {mode === 'signin'
-          ? "New here? Create an account"
+          ? 'New here? Create an account'
           : 'Already have an account? Sign in'}
       </button>
     </main>

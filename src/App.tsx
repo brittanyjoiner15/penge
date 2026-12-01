@@ -2,6 +2,10 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/lib/auth/AuthProvider';
 import { ProtectedArea } from '@/app/ProtectedArea';
 import { RootRedirect } from '@/app/RootRedirect';
+import { DebtProvider } from '@/app/DebtContext';
+import { FullScreenSpinner } from '@/components/FullScreenSpinner';
+import { Landing } from '@/features/landing/Landing';
+import { useAuth } from '@/lib/auth/AuthProvider';
 import { TabLayout } from '@/app/TabLayout';
 import { Pause } from '@/features/pause/Pause';
 import { SignIn } from '@/features/auth/SignIn';
@@ -16,9 +20,9 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          <Route index element={<Root />} />
           <Route path="/signin" element={<SignIn />} />
           <Route element={<ProtectedArea />}>
-            <Route index element={<RootRedirect />} />
             <Route path="/onboarding" element={<Onboarding />} />
             <Route element={<TabLayout />}>
               <Route path="/home" element={<Home />} />
@@ -32,5 +36,21 @@ export default function App() {
         </Routes>
       </BrowserRouter>
     </AuthProvider>
+  );
+}
+
+/**
+ * "/" is public: signed-out visitors see the landing page, signed-in users
+ * are routed on to onboarding or home.
+ */
+function Root() {
+  const { session, loading } = useAuth();
+
+  if (loading) return <FullScreenSpinner />;
+  if (!session) return <Landing />;
+  return (
+    <DebtProvider>
+      <RootRedirect />
+    </DebtProvider>
   );
 }
