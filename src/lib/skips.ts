@@ -17,7 +17,11 @@ export async function getSkips(limit = 200): Promise<Skip[]> {
   return data;
 }
 
-export async function addSkip(userId: string, label: string, amount: number): Promise<Skip> {
+export async function addSkip(
+  userId: string,
+  label: string,
+  amount: number,
+): Promise<Skip> {
   const { data, error } = await supabase
     .from('skips')
     .insert({ user_id: userId, label: label.trim(), amount })

@@ -32,4 +32,3 @@ export async function logPayment(
   if (error) throw error;
   return data;
 }
-

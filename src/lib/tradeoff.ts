@@ -36,7 +36,11 @@ export function computeTradeoff(
 ): Tradeoff {
   const impact = lumpSumImpact(snapshot, amount, asOf);
   // Compare fractional months so small amounts still register in days.
-  const before = monthsToPayoff(snapshot.balance, snapshot.rate, snapshot.monthly);
+  const before = monthsToPayoff(
+    snapshot.balance,
+    snapshot.rate,
+    snapshot.monthly,
+  );
   const after = monthsToPayoff(
     Math.max(0, snapshot.balance - amount),
     snapshot.rate,
@@ -74,7 +78,10 @@ export function formatHours(hours: number): string {
 }
 
 /** Whether a waiting item's 48 hours are up. */
-export function readyToDecide(decideAfter: string, asOf: Date = new Date()): boolean {
+export function readyToDecide(
+  decideAfter: string,
+  asOf: Date = new Date(),
+): boolean {
   return new Date(decideAfter).getTime() <= asOf.getTime();
 }
 

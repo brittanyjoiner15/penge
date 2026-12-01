@@ -111,7 +111,11 @@ describe('averageRecentPace', () => {
 });
 
 describe('computeDebtFreeProjection', () => {
-  const debt = { current_balance: 139000, interest_rate: 6.5, minimum_payment: 1200 };
+  const debt = {
+    current_balance: 139000,
+    interest_rate: 6.5,
+    minimum_payment: 1200,
+  };
 
   it('shows the pace path beating the minimums path, with months saved', () => {
     const proj = computeDebtFreeProjection(debt, recentPayments, asOf);
@@ -119,7 +123,9 @@ describe('computeDebtFreeProjection', () => {
     expect(proj.pace).not.toBeNull();
     expect(proj.pace!.monthlyPayment).toBe(1500);
     expect(proj.pace!.months).toBeLessThan(proj.minimums.months);
-    expect(proj.pace!.date!.getTime()).toBeLessThan(proj.minimums.date!.getTime());
+    expect(proj.pace!.date!.getTime()).toBeLessThan(
+      proj.minimums.date!.getTime(),
+    );
 
     // ~54 months (4.5 years) sooner.
     expect(proj.monthsSaved).toBeGreaterThan(50);
@@ -135,7 +141,11 @@ describe('computeDebtFreeProjection', () => {
 });
 
 describe('interestAvoided', () => {
-  const debt = { current_balance: 139000, interest_rate: 6.5, minimum_payment: 1200 };
+  const debt = {
+    current_balance: 139000,
+    interest_rate: 6.5,
+    minimum_payment: 1200,
+  };
 
   it('is the interest saved by paying at pace vs the minimum', () => {
     const avoided = interestAvoided(debt, recentPayments, asOf);
@@ -148,8 +158,39 @@ describe('interestAvoided', () => {
   });
 
   it('is Infinity when the minimum would never pay the loan off', () => {
-    const stuck = { current_balance: 10000, interest_rate: 12, minimum_payment: 100 };
+    const stuck = {
+      current_balance: 10000,
+      interest_rate: 12,
+      minimum_payment: 100,
+    };
     const payments = [{ amount: 500, paid_at: '2026-11-01T00:00:00Z' }];
     expect(interestAvoided(stuck, payments, asOf)).toBe(Infinity);
+  });
+});
+
+describe('pace with partial logging (regression)', () => {
+  const now = new Date('2026-12-01T12:00:00Z');
+  const debt = {
+    current_balance: 60143,
+    interest_rate: 8,
+    minimum_payment: 648,
+  };
+
+  it('sums payments in the same month instead of averaging them', () => {
+    const pays = [
+      { amount: 648, paid_at: '2026-11-05T00:00:00Z' },
+      { amount: 40, paid_at: '2026-11-20T00:00:00Z' },
+    ];
+    expect(averageRecentPace(pays, now)).toBe(688);
+  });
+
+  it('never projects below the minimum when only a small extra is logged', () => {
+    const proj = computeDebtFreeProjection(
+      debt,
+      [{ amount: 40, paid_at: '2026-11-20T00:00:00Z' }],
+      now,
+    );
+    expect(proj.pace!.monthlyPayment).toBe(648);
+    expect(proj.pace!.date).not.toBeNull();
   });
 });

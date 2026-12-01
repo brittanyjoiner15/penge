@@ -60,7 +60,11 @@ export function addMonths(from: Date, months: number): Date {
   d.setMonth(d.getMonth() + whole);
   if (frac !== 0) {
     // Approximate the fractional month in days against that month's length.
-    const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    const daysInMonth = new Date(
+      d.getFullYear(),
+      d.getMonth() + 1,
+      0,
+    ).getDate();
     d.setDate(d.getDate() + Math.round(frac * daysInMonth));
   }
   return d;
@@ -87,8 +91,11 @@ interface DatedPayment {
 }
 
 /**
- * The user's recent payment pace: the mean payment amount over the trailing
- * `windowMonths`. A rolling average smooths out any single unusual payment.
+ * The user's recent payment pace: the average *monthly total* paid over the
+ * trailing `windowMonths`. Payments in the same calendar month are summed
+ * first, so a regular payment plus a small extra counts as one bigger month,
+ * not two small payments. Only months with payments are averaged, so a new
+ * user isn't diluted by months before they started logging.
  * Returns null when there are no payments in the window.
  */
 export function averageRecentPace(
@@ -97,13 +104,31 @@ export function averageRecentPace(
   windowMonths = 3,
 ): number | null {
   const cutoff = addMonths(asOf, -windowMonths);
-  const recent = payments.filter((p) => {
+  const byMonth = new Map<string, number>();
+  for (const p of payments) {
     const t = new Date(p.paid_at);
-    return t >= cutoff && t <= asOf;
-  });
-  if (recent.length === 0) return null;
-  const total = recent.reduce((sum, p) => sum + p.amount, 0);
-  return total / recent.length;
+    if (t < cutoff || t > asOf) continue;
+    const key = `${t.getUTCFullYear()}-${t.getUTCMonth()}`;
+    byMonth.set(key, (byMonth.get(key) ?? 0) + p.amount);
+  }
+  if (byMonth.size === 0) return null;
+  const totals = [...byMonth.values()];
+  return totals.reduce((a, b) => a + b, 0) / totals.length;
+}
+
+/**
+ * The monthly payment to project with: recent pace, but never below the
+ * minimum. Logged history can be incomplete (only an extra payment logged,
+ * say), and the minimum is due regardless, so pace can't sensibly be lower.
+ * Null until there's payment history.
+ */
+export function effectivePace(
+  payments: DatedPayment[],
+  minimumPayment: number,
+  asOf: Date,
+): number | null {
+  const pace = averageRecentPace(payments, asOf);
+  return pace == null ? null : Math.max(pace, minimumPayment);
 }
 
 export interface PayoffPath {
@@ -138,14 +163,23 @@ export function computeDebtFreeProjection(
 ): DebtFreeProjection {
   const { current_balance, interest_rate, minimum_payment } = debt;
 
-  const minMonths = monthsToPayoff(current_balance, interest_rate, minimum_payment);
+  const minMonths = monthsToPayoff(
+    current_balance,
+    interest_rate,
+    minimum_payment,
+  );
   const minimums: PayoffPath = {
     monthlyPayment: minimum_payment,
     months: minMonths,
-    date: projectPayoffDate(asOf, current_balance, interest_rate, minimum_payment),
+    date: projectPayoffDate(
+      asOf,
+      current_balance,
+      interest_rate,
+      minimum_payment,
+    ),
   };
 
-  const pace = averageRecentPace(payments, asOf);
+  const pace = effectivePace(payments, minimum_payment, asOf);
   let pacePath: PayoffPath | null = null;
   let monthsSaved: number | null = null;
 
@@ -175,7 +209,7 @@ export function interestAvoided(
   payments: DatedPayment[],
   asOf: Date = new Date(),
 ): number | null {
-  const pace = averageRecentPace(payments, asOf);
+  const pace = effectivePace(payments, debt.minimum_payment, asOf);
   if (pace == null) return null;
 
   const atMinimum = totalInterest(

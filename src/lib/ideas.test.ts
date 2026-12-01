@@ -5,13 +5,18 @@ const asOf = new Date('2026-12-01T12:00:00Z');
 
 describe('buildIdeas', () => {
   it('prices every idea against the loan', () => {
-    const ideas = buildIdeas({ balance: 139000, rate: 6.5, monthly: 1500 }, asOf);
+    const ideas = buildIdeas(
+      { balance: 139000, rate: 6.5, monthly: 1500 },
+      asOf,
+    );
     expect(ideas.length).toBe(6);
     for (const i of ideas) expect(i.payoff).toMatch(/less interest/);
   });
 
   it('drops everything when the loan never pays off', () => {
-    expect(buildIdeas({ balance: 139000, rate: 6.5, monthly: 100 }, asOf)).toEqual([]);
+    expect(
+      buildIdeas({ balance: 139000, rate: 6.5, monthly: 100 }, asOf),
+    ).toEqual([]);
   });
 });
 

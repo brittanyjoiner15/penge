@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { describeInComparison, describePaymentsWiped, formatMonthsDuration } from './phrasing';
+import {
+  describeInComparison,
+  describePaymentsWiped,
+  formatMonthsDuration,
+} from './phrasing';
 
 describe('formatMonthsDuration', () => {
   it('uses weeks for short spans', () => {
@@ -44,7 +48,9 @@ describe('describeInComparison', () => {
   ];
 
   it('picks the biggest comparison that fits', () => {
-    expect(describeInComparison(9857, cs)).toBe("That's a trip to Japan, 2 times over");
+    expect(describeInComparison(9857, cs)).toBe(
+      "That's a trip to Japan, 2 times over",
+    );
   });
 
   it('says it once without a multiplier', () => {
