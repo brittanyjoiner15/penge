@@ -27,6 +27,17 @@ function renderSignIn() {
 }
 
 describe('SignIn', () => {
+  it('opens in sign-up mode from the landing page link', () => {
+    render(
+      <MemoryRouter initialEntries={['/signin?mode=signup']}>
+        <SignIn />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Create your account' }),
+    ).toBeInTheDocument();
+  });
+
   it('defaults to sign-in and can toggle to sign-up', async () => {
     const user = userEvent.setup();
     renderSignIn();
@@ -35,7 +46,9 @@ describe('SignIn', () => {
       screen.getByRole('heading', { name: /welcome back/i }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /create an account/i }));
+    await user.click(
+      screen.getByRole('button', { name: /create an account/i }),
+    );
 
     expect(
       screen.getByRole('heading', { name: /create your account/i }),
