@@ -47,3 +47,41 @@ export async function createDebt(
   if (error) throw error;
   return data;
 }
+
+export type DebtUpdateInput = NewDebtInput;
+
+/**
+ * Edit the user's debt from Settings. Used for corrections (a typo at
+ * onboarding, a refinanced rate, a changed plan). Logged payments keep their
+ * stored principal/interest split; only future math uses the new values.
+ */
+export async function updateDebt(
+  debtId: string,
+  input: DebtUpdateInput,
+): Promise<Debt> {
+  const { data, error } = await supabase
+    .from('debts')
+    .update({
+      name: input.name,
+      original_balance: input.originalBalance,
+      current_balance: input.currentBalance,
+      interest_rate: input.interestRate,
+      minimum_payment: input.minimumPayment,
+      strategy: input.strategy,
+    })
+    .eq('id', debtId)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+/**
+ * Delete the user's debt. Payments, cheers and cheer-squad invites cascade
+ * with it in the database. Comparisons, skips and pay settings are per user,
+ * so they survive and carry over to the next debt.
+ */
+export async function deleteDebt(debtId: string): Promise<void> {
+  const { error } = await supabase.from('debts').delete().eq('id', debtId);
+  if (error) throw error;
+}

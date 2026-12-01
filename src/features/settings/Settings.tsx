@@ -9,6 +9,7 @@ import {
 } from '@/lib/comparisons';
 import { formatMoney } from '@/lib/format';
 import type { Comparison } from '@/lib/supabase/types';
+import { DebtSettings } from './DebtSettings';
 import { PaySettings } from './PaySettings';
 
 export function Settings() {
@@ -71,6 +72,8 @@ export function Settings() {
           Settings
         </p>
       </header>
+
+      <DebtSettings />
 
       <PaySettings />
 
