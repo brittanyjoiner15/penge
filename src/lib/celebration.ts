@@ -3,6 +3,7 @@ import {
   averageRecentPace,
   computeLevel,
   leveledUp,
+  monthlyStreak,
   monthsToPayoff,
 } from '@/lib/gamification';
 
@@ -11,13 +12,16 @@ export interface CelebrationData {
   amount: number;
   principal: number;
   interest: number;
-  /** Total paid off across the whole debt after this payment. */
+  /** Total paid off across the whole debt before / after this payment. */
+  paidBefore: number;
   paidTotal: number;
   /** Whether this payment crossed into a new level. */
   leveledUp: boolean;
   newLevel: number;
   /** Whole months THIS payment shaved off the projected payoff (>= 0). */
   monthsCloser: number;
+  /** Consecutive calendar months with a logged payment, including this one. */
+  streak: number;
 }
 
 /**
@@ -62,9 +66,11 @@ export function buildCelebration(
     amount: Number(newPayment.amount),
     principal: Number(newPayment.principal_portion),
     interest: Number(newPayment.interest_portion),
+    paidBefore: Math.max(0, paidBefore),
     paidTotal,
     leveledUp: leveledUp(paidBefore, paidTotal),
     newLevel: level.level,
     monthsCloser,
+    streak: monthlyStreak(paymentsAfter, asOf),
   };
 }

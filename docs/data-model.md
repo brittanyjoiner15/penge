@@ -49,7 +49,9 @@ Single debt per user in v1 (see `product-plan.md`).
 
 ## `comparisons`
 User-defined reference points for the concrete "that's X" comparisons (see
-`product-plan.md` — comparisons are user-customizable in v1).
+`product-plan.md` — comparisons are user-customizable in v1). Framed to the
+user as things they're tempted to spend on but are choosing debt freedom over
+instead. Managed in Settings, with one-tap suggestions instead of seeded rows.
 - `id`
 - `user_id` — owner
 - `label` — e.g. "a trip to Japan"
@@ -58,6 +60,33 @@ User-defined reference points for the concrete "that's X" comparisons (see
 
 A small default set may be seeded per user on debt setup so the feature isn't
 empty on day one; those seeded rows are editable/deletable like any other.
+
+## `skips`
+The skip log: purchases the user was tempted by and didn't make. Skips since
+the last payment form a "jar" the app nudges adding to the next payment
+(skipping only helps the debt once the money goes to it). Not nudged for
+IDR/PSLF borrowers. Private to the owner.
+- `id`
+- `user_id` — owner
+- `label` — e.g. "a takeout night"
+- `amount`
+- `skipped_at`
+- `created_at`
+
+## `impulses`
+Pause entries. `status` is `waiting | skipped | bought`; `decide_after`
+defaults to 48 hours after creation. Deciding "skipped" also inserts a
+`skips` row. Private to the owner.
+- `id`, `user_id`, `label`, `amount`, `status`, `decide_after`, `decided_at`,
+  `created_at`
+
+## `user_settings`
+Private per-user settings, 1:1 with profiles. Deliberately separate from
+`profiles`, which cheer-squad connections can read.
+- `user_id`
+- `hourly_pay` — nullable; enables "hours of work" in Pause. Settings accepts
+  an annual salary and divides by 2,080 hours.
+- `updated_at`
 
 ## Access rules (sketch)
 

@@ -210,6 +210,47 @@ export type Database = {
           },
         ]
       }
+      impulses: {
+        Row: {
+          amount: number
+          created_at: string
+          decide_after: string
+          decided_at: string | null
+          id: string
+          label: string
+          status: Database["public"]["Enums"]["impulse_status"]
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          decide_after?: string
+          decided_at?: string | null
+          id?: string
+          label: string
+          status?: Database["public"]["Enums"]["impulse_status"]
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          decide_after?: string
+          decided_at?: string | null
+          id?: string
+          label?: string
+          status?: Database["public"]["Enums"]["impulse_status"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "impulses_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount: number
@@ -275,6 +316,67 @@ export type Database = {
         }
         Relationships: []
       }
+      skips: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          label: string
+          skipped_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          label: string
+          skipped_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          label?: string
+          skipped_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "skips_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_settings: {
+        Row: {
+          hourly_pay: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          hourly_pay?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          hourly_pay?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -335,6 +437,7 @@ export type Database = {
     Enums: {
       cheer_member_status: "pending" | "accepted" | "revoked"
       debt_strategy: "standard" | "idr" | "pslf" | "other"
+      impulse_status: "waiting" | "skipped" | "bought"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -467,6 +570,7 @@ export const Constants = {
     Enums: {
       cheer_member_status: ["pending", "accepted", "revoked"],
       debt_strategy: ["standard", "idr", "pslf", "other"],
+      impulse_status: ["waiting", "skipped", "bought"],
     },
   },
 } as const

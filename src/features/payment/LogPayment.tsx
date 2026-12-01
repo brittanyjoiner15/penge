@@ -1,15 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useDebt } from '@/app/DebtContext';
 import { getPayments, logPayment } from '@/lib/payments';
 import { buildCelebration } from '@/lib/celebration';
 import type { Payment } from '@/lib/supabase/types';
-import { formatMoneyCents } from '@/lib/format';
+import { formatMoney, formatMoneyCents } from '@/lib/format';
 import { daysSinceLastPayment, estimatePaymentSplit } from '@/lib/interest';
 
 export function LogPayment() {
   const { debt, setDebt } = useDebt();
   const navigate = useNavigate();
+  const location = useLocation();
+  const jar = (location.state as { jar?: number } | null)?.jar ?? 0;
+  const [jarAdded, setJarAdded] = useState(false);
 
   const [amount, setAmount] = useState('');
   const [balanceAfter, setBalanceAfter] = useState('');
@@ -44,6 +47,18 @@ export function LogPayment() {
     principalPreview != null && amount !== '' && amountNum >= principalPreview
       ? amountNum - principalPreview
       : null;
+
+  function updateAmount(v: string) {
+    setAmount(v);
+    if (!balanceEdited) {
+      const paid = Number(v);
+      setBalanceAfter(
+        v === '' || !(paid >= 0)
+          ? ''
+          : estimatePaymentSplit(current, apr, interestDays, paid).balanceAfter.toFixed(2),
+      );
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -105,20 +120,26 @@ export function LogPayment() {
             step="0.01"
             required
             value={amount}
-            onChange={(e) => {
-              const v = e.target.value;
-              setAmount(v);
-              if (!balanceEdited) {
-                const paid = Number(v);
-                setBalanceAfter(
-                  v === '' || !(paid >= 0)
-                    ? ''
-                    : estimatePaymentSplit(current, apr, interestDays, paid).balanceAfter.toFixed(2),
-                );
-              }
-            }}
+            onChange={(e) => updateAmount(e.target.value)}
             className={inputClass}
           />
+          {jar > 0 && !jarAdded && (
+            <button
+              type="button"
+              onClick={() => {
+                setJarAdded(true);
+                updateAmount(((Number(amount) || 0) + jar).toFixed(2));
+              }}
+              className="self-start rounded-full border border-amber-400/50 px-3 py-1 text-xs text-amber-200 hover:bg-amber-400/10"
+            >
+              🫙 + {formatMoney(jar)} from your skip jar
+            </button>
+          )}
+          {jarAdded && (
+            <span className="text-xs text-amber-200">
+              Includes {formatMoney(jar)} from your skip jar. Make sure you actually sent it.
+            </span>
+          )}
         </label>
 
         <label className="flex flex-col gap-1 text-sm">
