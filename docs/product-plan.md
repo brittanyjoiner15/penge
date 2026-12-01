@@ -34,7 +34,14 @@
 4. **Celebration** (post-log) — level-up state if applicable, debt-free date
    movement, a concrete comparison ("that's a year of car payments"),
    prompts the cheer squad gets notified.
-5. **Cheer squad** — invite link/flow, member list, activity feed of
+5. **Pause** (added 2026-12-01) — for the moment of temptation. Enter an item
+   and price; see the trade-off in the user's terms (days sooner debt-free,
+   interest, share of a level, hours of work if pay is set). Decide: Skip it
+   (→ skip jar), Wait 48h (comes back as "ready to decide"), or Buy it (no
+   guilt). Loan framing is replaced with "money kept" for IDR/PSLF.
+6. **Navigation** — bottom tab bar with square icon tiles: Home · Pause ·
+   Log (primary, center) · Settings. Squad joins when the cheer squad ships.
+7. **Cheer squad** — invite link/flow, member list, activity feed of
    reactions on past payments.
 
 ## Resolved product decisions

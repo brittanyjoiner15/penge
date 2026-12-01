@@ -4,6 +4,9 @@ import { addSkip, deleteSkip, getSkips, lifetimeSkipped, skipJar } from '@/lib/s
 import { formatMoney } from '@/lib/format';
 import type { Comparison, Payment, Skip } from '@/lib/supabase/types';
 
+/** Quick-tap chips are for small everyday skips; bigger ones go through Pause. */
+const QUICK_SKIP_MAX = 250;
+
 interface Props {
   userId: string;
   payments: Payment[];
@@ -94,7 +97,7 @@ export function SkipJar({ userId, payments, comparisons, forgivenessTrack }: Pro
       )}
 
       <div className="flex flex-wrap gap-2">
-        {comparisons.map((c) => (
+        {comparisons.filter((c) => Number(c.amount) <= QUICK_SKIP_MAX).map((c) => (
           <button
             key={c.id}
             type="button"
@@ -112,6 +115,14 @@ export function SkipJar({ userId, payments, comparisons, forgivenessTrack }: Pro
           + Something else
         </button>
       </div>
+
+      <button
+        type="button"
+        onClick={() => navigate('/pause')}
+        className="-mt-1 self-start text-xs text-slate-500 underline-offset-2 hover:underline"
+      >
+        Weighing something bigger? Pause on it first →
+      </button>
 
       {custom && (
         <form onSubmit={onCustom} className="flex gap-2">

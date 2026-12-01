@@ -81,19 +81,12 @@ export function Home() {
     ideas.length > 0 ? ideas[(ideaOfTheDay(ideas) + ideaOffset) % ideas.length] : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-6 bg-slate-950 p-6 text-slate-100">
+    <main className="mx-auto flex w-full max-w-md flex-col gap-6 bg-slate-950 p-6 text-slate-100">
       <header className="flex items-center justify-between pt-4">
         <p className="text-sm font-medium tracking-widest text-emerald-400 uppercase">
           Penge
         </p>
-        <button
-          type="button"
-          onClick={() => navigate('/settings')}
-          aria-label="Settings"
-          className="text-lg text-slate-400 hover:text-slate-200"
-        >
-          ⚙︎
-        </button>
+
       </header>
 
       {/* Hero: count up, not down. */}
@@ -276,13 +269,6 @@ export function Home() {
         </p>
       )}
 
-      <button
-        type="button"
-        onClick={() => navigate('/log')}
-        className="mt-auto rounded-lg bg-emerald-500 px-4 py-3 font-medium text-slate-950 transition hover:bg-emerald-400"
-      >
-        Log a payment
-      </button>
     </main>
   );
 }

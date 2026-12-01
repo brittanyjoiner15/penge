@@ -73,6 +73,21 @@ IDR/PSLF borrowers. Private to the owner.
 - `skipped_at`
 - `created_at`
 
+## `impulses`
+Pause entries. `status` is `waiting | skipped | bought`; `decide_after`
+defaults to 48 hours after creation. Deciding "skipped" also inserts a
+`skips` row. Private to the owner.
+- `id`, `user_id`, `label`, `amount`, `status`, `decide_after`, `decided_at`,
+  `created_at`
+
+## `user_settings`
+Private per-user settings, 1:1 with profiles. Deliberately separate from
+`profiles`, which cheer-squad connections can read.
+- `user_id`
+- `hourly_pay` — nullable; enables "hours of work" in Pause. Settings accepts
+  an annual salary and divides by 2,080 hours.
+- `updated_at`
+
 ## Access rules (sketch)
 
 - A debt's owner has full read/write on their own `debts` and `payments`.

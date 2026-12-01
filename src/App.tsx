@@ -2,6 +2,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '@/lib/auth/AuthProvider';
 import { ProtectedArea } from '@/app/ProtectedArea';
 import { RootRedirect } from '@/app/RootRedirect';
+import { TabLayout } from '@/app/TabLayout';
+import { Pause } from '@/features/pause/Pause';
 import { SignIn } from '@/features/auth/SignIn';
 import { Onboarding } from '@/features/onboarding/Onboarding';
 import { Home } from '@/features/home/Home';
@@ -18,10 +20,13 @@ export default function App() {
           <Route element={<ProtectedArea />}>
             <Route index element={<RootRedirect />} />
             <Route path="/onboarding" element={<Onboarding />} />
-            <Route path="/home" element={<Home />} />
+            <Route element={<TabLayout />}>
+              <Route path="/home" element={<Home />} />
+              <Route path="/pause" element={<Pause />} />
+              <Route path="/settings" element={<Settings />} />
+            </Route>
             <Route path="/log" element={<LogPayment />} />
             <Route path="/celebrate" element={<Celebration />} />
-            <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
