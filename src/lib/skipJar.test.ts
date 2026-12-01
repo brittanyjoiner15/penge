@@ -9,7 +9,10 @@ const skips = [
 
 describe('skipJar', () => {
   it('counts only skips after the last payment', () => {
-    const payments = [{ paid_at: '2026-11-25T00:00:00Z' }, { paid_at: '2026-10-25T00:00:00Z' }];
+    const payments = [
+      { paid_at: '2026-11-25T00:00:00Z' },
+      { paid_at: '2026-10-25T00:00:00Z' },
+    ];
     expect(skipJar(skips, payments)).toEqual({ total: 165, count: 2 });
   });
 
@@ -18,7 +21,10 @@ describe('skipJar', () => {
   });
 
   it('is empty right after a payment', () => {
-    expect(skipJar(skips, [{ paid_at: '2026-12-01T12:00:00Z' }])).toEqual({ total: 0, count: 0 });
+    expect(skipJar(skips, [{ paid_at: '2026-12-01T12:00:00Z' }])).toEqual({
+      total: 0,
+      count: 0,
+    });
   });
 });
 

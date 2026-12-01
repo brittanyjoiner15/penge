@@ -10,12 +10,19 @@ describe('monthlyStreak', () => {
   });
 
   it('counts consecutive months ending this month', () => {
-    const pays = [p(new Date(2026, 11, 2).toISOString()), p(new Date(2026, 10, 3).toISOString()), p(new Date(2026, 9, 1).toISOString())];
+    const pays = [
+      p(new Date(2026, 11, 2).toISOString()),
+      p(new Date(2026, 10, 3).toISOString()),
+      p(new Date(2026, 9, 1).toISOString()),
+    ];
     expect(monthlyStreak(pays, asOf)).toBe(3);
   });
 
   it('stays alive when this month has no payment yet', () => {
-    const pays = [p(new Date(2026, 10, 3).toISOString()), p(new Date(2026, 9, 1).toISOString())];
+    const pays = [
+      p(new Date(2026, 10, 3).toISOString()),
+      p(new Date(2026, 9, 1).toISOString()),
+    ];
     expect(monthlyStreak(pays, asOf)).toBe(2);
   });
 
@@ -25,7 +32,10 @@ describe('monthlyStreak', () => {
   });
 
   it('counts two payments in one month once', () => {
-    const pays = [p(new Date(2026, 11, 2).toISOString()), p(new Date(2026, 11, 9).toISOString())];
+    const pays = [
+      p(new Date(2026, 11, 2).toISOString()),
+      p(new Date(2026, 11, 9).toISOString()),
+    ];
     expect(monthlyStreak(pays, asOf)).toBe(1);
   });
 });

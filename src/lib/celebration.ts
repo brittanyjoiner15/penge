@@ -1,6 +1,6 @@
 import type { Debt, Payment } from '@/lib/supabase/types';
 import {
-  averageRecentPace,
+  effectivePace,
   computeLevel,
   leveledUp,
   monthlyStreak,
@@ -52,7 +52,8 @@ export function buildCelebration(
   const paidTotal = original - newBalance;
 
   const monthlyForProjection =
-    averageRecentPace(paymentsAfter, asOf) ?? Number(debtAfter.minimum_payment);
+    effectivePace(paymentsAfter, Number(debtAfter.minimum_payment), asOf) ??
+    Number(debtAfter.minimum_payment);
   const beforeMonths = monthsToPayoff(oldBalance, rate, monthlyForProjection);
   const afterMonths = monthsToPayoff(newBalance, rate, monthlyForProjection);
   const monthsCloser =

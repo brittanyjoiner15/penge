@@ -1,6 +1,10 @@
 import { formatMoney } from '@/lib/format';
 import { formatMonthsDuration } from '@/lib/phrasing';
-import { extraMonthlyImpact, lumpSumImpact, type DebtSnapshot } from '@/lib/whatif';
+import {
+  extraMonthlyImpact,
+  lumpSumImpact,
+  type DebtSnapshot,
+} from '@/lib/whatif';
 
 /**
  * Concrete "things you could do" for the home screen, each priced out against
@@ -60,7 +64,10 @@ export interface Idea {
   payoff: string;
 }
 
-export function buildIdeas(base: DebtSnapshot, asOf: Date = new Date()): Idea[] {
+export function buildIdeas(
+  base: DebtSnapshot,
+  asOf: Date = new Date(),
+): Idea[] {
   const ideas: Idea[] = [];
   for (const t of TEMPLATES) {
     const impact =
@@ -69,7 +76,8 @@ export function buildIdeas(base: DebtSnapshot, asOf: Date = new Date()): Idea[] 
         : lumpSumImpact(base, t.amount, asOf);
     if (!impact || impact.interestSaved < 1) continue;
     const parts: string[] = [];
-    if (impact.monthsSaved > 0) parts.push(`${formatMonthsDuration(impact.monthsSaved)} sooner`);
+    if (impact.monthsSaved > 0)
+      parts.push(`${formatMonthsDuration(impact.monthsSaved)} sooner`);
     parts.push(`${formatMoney(impact.interestSaved)} less interest`);
     ideas.push({ title: t.title, detail: t.detail, payoff: parts.join(' · ') });
   }

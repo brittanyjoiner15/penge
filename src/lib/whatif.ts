@@ -1,4 +1,8 @@
-import { monthsToPayoff, projectPayoffDate, totalInterest } from '@/lib/gamification';
+import {
+  monthsToPayoff,
+  projectPayoffDate,
+  totalInterest,
+} from '@/lib/gamification';
 
 /**
  * "What if" math for the home screen: how an extra monthly amount or a
@@ -62,5 +66,10 @@ export function lumpSumImpact(
   lump: number,
   asOf: Date = new Date(),
 ): Impact | null {
-  return compare(base, Math.max(0, base.balance - Math.max(0, lump)), base.monthly, asOf);
+  return compare(
+    base,
+    Math.max(0, base.balance - Math.max(0, lump)),
+    base.monthly,
+    asOf,
+  );
 }

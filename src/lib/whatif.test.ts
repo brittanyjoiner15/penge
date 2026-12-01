@@ -24,6 +24,8 @@ describe('what-if impact', () => {
   });
 
   it('returns null when the payment never covers interest', () => {
-    expect(extraMonthlyImpact({ balance: 100000, rate: 10, monthly: 100 }, 50, asOf)).toBeNull();
+    expect(
+      extraMonthlyImpact({ balance: 100000, rate: 10, monthly: 100 }, 50, asOf),
+    ).toBeNull();
   });
 });
