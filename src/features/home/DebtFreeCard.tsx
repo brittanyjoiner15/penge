@@ -8,6 +8,7 @@ import {
   type Frequency,
   type ScenarioInputs,
 } from '@/lib/scenarios';
+import { posthog } from '@/lib/analytics';
 
 type ScenarioKey = 'bump' | 'recurring' | 'lump';
 
@@ -49,7 +50,14 @@ export function DebtFreeCard({
   const empty = isEmptyScenario(scenario);
   const result = compareScenario(balance, rate, monthly, scenario);
 
-  const toggle = (k: ScenarioKey) => setActive((a) => ({ ...a, [k]: !a[k] }));
+  const toggle = (k: ScenarioKey) => {
+    // Which "what if" levers people actually pull (bump / recurring / lump).
+    posthog.capture('payoff_scenario_toggled', {
+      scenario: k,
+      enabled: !active[k],
+    });
+    setActive((a) => ({ ...a, [k]: !a[k] }));
+  };
 
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-slate-800 bg-slate-900/50 p-4">

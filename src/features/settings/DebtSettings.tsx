@@ -4,6 +4,7 @@ import { useDebt } from '@/app/DebtContext';
 import { deleteDebt, updateDebt } from '@/lib/debts';
 import { formatMoney } from '@/lib/format';
 import type { Debt, DebtStrategy } from '@/lib/supabase/types';
+import { percentPaidOff, posthog } from '@/lib/analytics';
 
 const STRATEGY_LABELS: Record<DebtStrategy, string> = {
   standard: 'Standard repayment',
@@ -29,6 +30,14 @@ export function DebtSettings() {
     if (!debt) return;
     try {
       await deleteDebt(debt.id);
+      // Churn-ish signal: they wiped their debt and are back at onboarding.
+      posthog.capture('debt_deleted', {
+        strategy: debt.strategy,
+        percent_paid_off: percentPaidOff(
+          Number(debt.original_balance),
+          Number(debt.current_balance),
+        ),
+      });
       setDebt(null);
       navigate('/onboarding', { replace: true });
     } catch {
@@ -190,6 +199,11 @@ function DebtForm({
         interestRate: r,
         minimumPayment: m,
         strategy,
+      });
+      posthog.capture('debt_updated', {
+        strategy,
+        strategy_changed: strategy !== debt.strategy,
+        balance_changed: c !== Number(debt.current_balance),
       });
       onSaved(updated);
     } catch {

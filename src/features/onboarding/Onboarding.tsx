@@ -4,11 +4,24 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { useDebt } from '@/app/DebtContext';
 import { createDebt } from '@/lib/debts';
 import type { DebtStrategy } from '@/lib/supabase/types';
+import { percentPaidOff, posthog } from '@/lib/analytics';
 
 const STRATEGIES: { value: DebtStrategy; label: string; hint: string }[] = [
-  { value: 'standard', label: 'Standard repayment', hint: 'Paying it down on a fixed schedule.' },
-  { value: 'idr', label: 'Income-driven (IDR)', hint: 'Payments based on income; remaining balance may be forgiven.' },
-  { value: 'pslf', label: 'Forgiveness track (PSLF)', hint: 'Heading toward forgiveness after qualifying payments.' },
+  {
+    value: 'standard',
+    label: 'Standard repayment',
+    hint: 'Paying it down on a fixed schedule.',
+  },
+  {
+    value: 'idr',
+    label: 'Income-driven (IDR)',
+    hint: 'Payments based on income; remaining balance may be forgiven.',
+  },
+  {
+    value: 'pslf',
+    label: 'Forgiveness track (PSLF)',
+    hint: 'Heading toward forgiveness after qualifying payments.',
+  },
   { value: 'other', label: 'Something else', hint: '' },
 ];
 
@@ -45,10 +58,13 @@ export function Onboarding() {
     const minimum = Number(minimumPayment);
 
     if (!name.trim()) return setError('Give your debt a name.');
-    if (!(original > 0)) return setError('Original amount must be greater than 0.');
+    if (!(original > 0))
+      return setError('Original amount must be greater than 0.');
     if (!(current >= 0)) return setError('Current balance must be 0 or more.');
     if (current > original)
-      return setError('Current balance can’t be more than the original amount.');
+      return setError(
+        'Current balance can’t be more than the original amount.',
+      );
     if (!(rate >= 0)) return setError('Interest rate must be 0 or more.');
     if (!(minimum >= 0)) return setError('Minimum payment must be 0 or more.');
 
@@ -62,10 +78,20 @@ export function Onboarding() {
         minimumPayment: minimum,
         strategy,
       });
+      // Activation event. No dollar amounts, just the shape of the debt.
+      posthog.capture('debt_created', {
+        strategy,
+        forgiveness_track: forgivenessTrack,
+        percent_paid_off: percentPaidOff(original, current),
+        has_interest: rate > 0,
+      });
       setDebt(created);
       navigate('/home', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save your debt.');
+      posthog.captureException(err, { flow: 'onboarding_create_debt' });
+      setError(
+        err instanceof Error ? err.message : 'Could not save your debt.',
+      );
     } finally {
       setSubmitting(false);
     }
@@ -77,7 +103,9 @@ export function Onboarding() {
         <p className="text-sm font-medium tracking-widest text-emerald-400 uppercase">
           Let’s set this up
         </p>
-        <h1 className="mt-2 text-2xl font-semibold">Tell Penge about your debt</h1>
+        <h1 className="mt-2 text-2xl font-semibold">
+          Tell Penge about your debt
+        </h1>
         <p className="mt-1 text-sm text-slate-400">
           Just the basics. You’ll log payments against this as you go.
         </p>
@@ -169,8 +197,8 @@ export function Onboarding() {
 
         {forgivenessTrack && (
           <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
-            Good to know — on this plan, paying extra isn’t always better and can
-            reduce what’s forgiven. Penge won’t nudge you to overpay.
+            Good to know — on this plan, paying extra isn’t always better and
+            can reduce what’s forgiven. Penge won’t nudge you to overpay.
           </p>
         )}
 
@@ -195,7 +223,13 @@ export function Onboarding() {
 const inputClass =
   'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 outline-none focus:border-emerald-400';
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="flex flex-col gap-1 text-sm">
       <span className="text-slate-300">{label}</span>
