@@ -12,6 +12,9 @@ body,
 
 body {
   margin: 0;
+  background: #020617; /* slate-950, so the status bar area matches the app */
+  /* Installed app draws under the iOS status bar; keep content below it. */
+  padding-top: env(safe-area-inset-top);
 }
 
 /*
