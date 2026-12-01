@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Payment } from '@/lib/supabase/types';
-import { daysSinceLastPayment, estimateInterest, estimatePaymentSplit } from './interest';
+import {
+  daysSinceLastPayment,
+  estimateInterest,
+  estimatePaymentSplit,
+} from './interest';
 
 describe('estimateInterest', () => {
   it('computes daily simple interest', () => {

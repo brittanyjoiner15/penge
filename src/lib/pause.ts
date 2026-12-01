@@ -51,7 +51,8 @@ export async function decideImpulse(
     .select()
     .single();
   if (error) throw error;
-  if (status === 'skipped') await addSkip(userId, impulse.label, Number(impulse.amount));
+  if (status === 'skipped')
+    await addSkip(userId, impulse.label, Number(impulse.amount));
   return data;
 }
 
@@ -69,9 +70,16 @@ export async function getHourlyPay(): Promise<number | null> {
   return data?.hourly_pay != null ? Number(data.hourly_pay) : null;
 }
 
-export async function setHourlyPay(userId: string, hourly: number | null): Promise<void> {
+export async function setHourlyPay(
+  userId: string,
+  hourly: number | null,
+): Promise<void> {
   const { error } = await supabase
     .from('user_settings')
-    .upsert({ user_id: userId, hourly_pay: hourly, updated_at: new Date().toISOString() });
+    .upsert({
+      user_id: userId,
+      hourly_pay: hourly,
+      updated_at: new Date().toISOString(),
+    });
   if (error) throw error;
 }

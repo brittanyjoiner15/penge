@@ -63,7 +63,12 @@ describe('buildCelebration', () => {
   it('detects a level-up across a $5k boundary', () => {
     const before = debt({ current_balance: 141000 }); // 9k paid, level 2
     const after = debt({ current_balance: 138000 }); // 12k paid, level 3
-    const p = payment({ balance_after: 138000, amount: 3000, principal_portion: 3000, interest_portion: 0 });
+    const p = payment({
+      balance_after: 138000,
+      amount: 3000,
+      principal_portion: 3000,
+      interest_portion: 0,
+    });
 
     const c = buildCelebration(before, after, [], [p], p, asOf);
     expect(c.leveledUp).toBe(true);

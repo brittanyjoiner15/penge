@@ -91,3 +91,20 @@ describe('compareScenario', () => {
     expect(c.monthsSooner).toBeNull();
   });
 });
+
+describe('paying more always pulls the date in', () => {
+  it('each bump step is no later than the last', () => {
+    let prev = Infinity;
+    for (let bump = 0; bump <= 500; bump += 5) {
+      const m = simulatePayoff(
+        bal,
+        rate,
+        monthly,
+        { ...NO_SCENARIO, bumpMonthly: bump },
+        asOf,
+      )!.months;
+      expect(m).toBeLessThanOrEqual(prev);
+      prev = m;
+    }
+  });
+});
