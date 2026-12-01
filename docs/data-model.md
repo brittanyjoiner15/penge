@@ -49,7 +49,9 @@ Single debt per user in v1 (see `product-plan.md`).
 
 ## `comparisons`
 User-defined reference points for the concrete "that's X" comparisons (see
-`product-plan.md` — comparisons are user-customizable in v1).
+`product-plan.md` — comparisons are user-customizable in v1). Framed to the
+user as things they're tempted to spend on but are choosing debt freedom over
+instead. Managed in Settings, with one-tap suggestions instead of seeded rows.
 - `id`
 - `user_id` — owner
 - `label` — e.g. "a trip to Japan"

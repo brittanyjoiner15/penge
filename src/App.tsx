@@ -7,6 +7,7 @@ import { Onboarding } from '@/features/onboarding/Onboarding';
 import { Home } from '@/features/home/Home';
 import { LogPayment } from '@/features/payment/LogPayment';
 import { Celebration } from '@/features/payment/Celebration';
+import { Settings } from '@/features/settings/Settings';
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
             <Route path="/home" element={<Home />} />
             <Route path="/log" element={<LogPayment />} />
             <Route path="/celebrate" element={<Celebration />} />
+            <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

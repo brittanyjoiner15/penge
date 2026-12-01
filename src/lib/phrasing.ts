@@ -39,5 +39,28 @@ export function describePaymentsWiped(
   if (minimumPayment <= 0) return null;
   const count = Math.floor(amountPaid / minimumPayment);
   if (count < 1) return null;
-  return `that's ${count} ${count === 1 ? 'monthly payment' : 'monthly payments'} already behind you`;
+  return `That's ${count} ${count === 1 ? 'monthly payment' : 'monthly payments'} already behind you`;
+}
+
+/**
+ * Express an amount in terms of one of the user's own comparisons — the
+ * things they'd otherwise be tempted to spend on ("a trip to Japan" = $4,000).
+ *
+ * Picks the biggest comparison the amount fully covers, so the phrase reads
+ * "That's a trip to Japan, 2 times over" rather than "312 coffees". Returns
+ * null when the amount doesn't cover any of them yet.
+ */
+export function describeInComparison(
+  amount: number,
+  comparisons: { label: string; amount: number }[],
+): string | null {
+  const fits = comparisons
+    .filter((c) => c.amount > 0 && amount >= c.amount)
+    .sort((a, b) => b.amount - a.amount);
+  const best = fits[0];
+  if (!best) return null;
+  const times = Math.floor(amount / best.amount);
+  return times === 1
+    ? `That's ${best.label}`
+    : `That's ${best.label}, ${times} times over`;
 }
