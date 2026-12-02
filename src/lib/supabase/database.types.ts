@@ -172,6 +172,7 @@ export type Database = {
           minimum_payment: number;
           name: string;
           original_balance: number;
+          payment_due_day: number | null;
           started_at: string;
           strategy: Database['public']['Enums']['debt_strategy'];
           user_id: string;
@@ -184,6 +185,7 @@ export type Database = {
           minimum_payment: number;
           name: string;
           original_balance: number;
+          payment_due_day?: number | null;
           started_at?: string;
           strategy?: Database['public']['Enums']['debt_strategy'];
           user_id: string;
@@ -196,6 +198,7 @@ export type Database = {
           minimum_payment?: number;
           name?: string;
           original_balance?: number;
+          payment_due_day?: number | null;
           started_at?: string;
           strategy?: Database['public']['Enums']['debt_strategy'];
           user_id?: string;
@@ -351,19 +354,86 @@ export type Database = {
           },
         ];
       };
+      payment_reminders_sent: {
+        Row: {
+          debt_id: string;
+          due_on: string;
+          sent_at: string;
+        };
+        Insert: {
+          debt_id: string;
+          due_on: string;
+          sent_at?: string;
+        };
+        Update: {
+          debt_id?: string;
+          due_on?: string;
+          sent_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'payment_reminders_sent_debt_id_fkey';
+            columns: ['debt_id'];
+            isOneToOne: false;
+            referencedRelation: 'debts';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      push_subscriptions: {
+        Row: {
+          auth: string;
+          created_at: string;
+          endpoint: string;
+          id: string;
+          p256dh: string;
+          user_agent: string | null;
+          user_id: string;
+        };
+        Insert: {
+          auth: string;
+          created_at?: string;
+          endpoint: string;
+          id?: string;
+          p256dh: string;
+          user_agent?: string | null;
+          user_id: string;
+        };
+        Update: {
+          auth?: string;
+          created_at?: string;
+          endpoint?: string;
+          id?: string;
+          p256dh?: string;
+          user_agent?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'push_subscriptions_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       user_settings: {
         Row: {
           hourly_pay: number | null;
+          timezone: string | null;
           updated_at: string;
           user_id: string;
         };
         Insert: {
           hourly_pay?: number | null;
+          timezone?: string | null;
           updated_at?: string;
           user_id: string;
         };
         Update: {
           hourly_pay?: number | null;
+          timezone?: string | null;
           updated_at?: string;
           user_id?: string;
         };
@@ -431,6 +501,15 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      save_push_subscription: {
+        Args: {
+          _auth: string;
+          _endpoint: string;
+          _p256dh: string;
+          _user_agent?: string;
+        };
+        Returns: undefined;
       };
       shares_cheer_connection: {
         Args: { _profile_id: string };

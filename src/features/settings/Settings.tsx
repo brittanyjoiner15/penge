@@ -12,6 +12,7 @@ import { posthog } from '@/lib/analytics';
 import type { Comparison } from '@/lib/supabase/types';
 import { DebtSettings } from './DebtSettings';
 import { PaySettings } from './PaySettings';
+import { ReminderSettings } from './ReminderSettings';
 
 export function Settings() {
   const { user, signOut } = useAuth();
@@ -86,6 +87,8 @@ export function Settings() {
       </header>
 
       <DebtSettings />
+
+      <ReminderSettings />
 
       <PaySettings />
 

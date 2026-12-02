@@ -42,6 +42,30 @@ changing a migration, regenerate it:
 supabase gen types typescript --local > src/lib/supabase/database.types.ts
 ```
 
+## Payment reminders (Web Push)
+
+At onboarding (or in Settings) users pick the day their payment is due. An
+hourly `pg_cron` job calls the `send-payment-reminders` Edge Function, which
+sends a push at 9am in the user's timezone on that day (29–31 fall back to the
+last day of shorter months).
+
+One-time setup for the hosted project:
+
+1. Generate VAPID keys: `npx web-push generate-vapid-keys`
+2. Netlify env: set `VITE_VAPID_PUBLIC_KEY` to the public key, then redeploy.
+3. Apply the migration: `supabase db push`
+4. Function secrets (Dashboard → Edge Functions → Secrets, or `supabase secrets set`):
+   `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (e.g. the site URL `https://penge.netlify.app`),
+   and `REMINDER_CRON_SECRET` (any long random string, e.g. `openssl rand -hex 32`).
+5. Deploy the function: `supabase functions deploy send-payment-reminders`
+6. Give the cron job its URL and secret (SQL editor):
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+   select vault.create_secret('<same REMINDER_CRON_SECRET>', 'reminder_cron_secret');
+   ```
+
+iPhone users only get push after adding Penge to their Home Screen (iOS 16.4+).
+
 ## Project docs
 
 - [`docs/vision-and-research.md`](./docs/vision-and-research.md) — why this

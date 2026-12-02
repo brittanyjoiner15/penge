@@ -8,6 +8,8 @@ export interface NewDebtInput {
   interestRate: number;
   minimumPayment: number;
   strategy: DebtStrategy;
+  /** Day of the month (1–31) the payment is due; drives push reminders. */
+  paymentDueDay?: number | null;
 }
 
 /**
@@ -41,6 +43,7 @@ export async function createDebt(
       interest_rate: input.interestRate,
       minimum_payment: input.minimumPayment,
       strategy: input.strategy,
+      payment_due_day: input.paymentDueDay ?? null,
     })
     .select()
     .single();
