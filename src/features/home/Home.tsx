@@ -18,6 +18,7 @@ import { formatMoney } from '@/lib/format';
 import { describeInComparison } from '@/lib/phrasing';
 import { buildIdeas, ideaOfTheDay } from '@/lib/ideas';
 import { DebtFreeCard } from './DebtFreeCard';
+import { EnableRemindersCard } from './EnableRemindersCard';
 
 export function Home() {
   const { user } = useAuth();
@@ -101,6 +102,8 @@ export function Home() {
           Penge
         </p>
       </header>
+
+      <EnableRemindersCard />
 
       {/* Hero: count up, not down. */}
       <section className="flex flex-col items-center gap-1 text-center">

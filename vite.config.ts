@@ -11,6 +11,11 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Adds push + notificationclick handlers (payment reminders) to the
+      // generated service worker without switching to a hand-written SW.
+      workbox: {
+        importScripts: ['push-sw.js'],
+      },
       // Penge lives entirely behind login; the manifest just makes it
       // installable with an app-like, mobile-styled experience.
       manifest: {

@@ -6,6 +6,13 @@ import { createDebt } from '@/lib/debts';
 import type { DebtStrategy } from '@/lib/supabase/types';
 import { percentPaidOff, posthog } from '@/lib/analytics';
 import { saveErrorMessage } from '@/lib/errors';
+import { InstallGuide } from './InstallGuide';
+import { DUE_DAYS, ordinal, saveTimezone } from '@/lib/reminders';
+import {
+  enablePushOnThisDevice,
+  pushSupport,
+  requestPermission,
+} from '@/lib/push';
 
 const STRATEGIES: { value: DebtStrategy; label: string; hint: string }[] = [
   {
@@ -37,8 +44,17 @@ export function Onboarding() {
   const [interestRate, setInterestRate] = useState('');
   const [minimumPayment, setMinimumPayment] = useState('');
   const [strategy, setStrategy] = useState<DebtStrategy>('standard');
+  const [dueDay, setDueDay] = useState('');
+  const [support] = useState(pushSupport);
+  const [remind, setRemind] = useState(support === 'supported');
+  // iPhone users who aren't installed yet see the Home Screen guide next.
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  if (showInstallGuide) {
+    return <InstallGuide onDone={() => navigate('/home', { replace: true })} />;
+  }
 
   // Guard against a second debt in v1 (one per user).
   if (debt) {
@@ -68,6 +84,14 @@ export function Onboarding() {
       );
     if (!(rate >= 0)) return setError('Interest rate must be 0 or more.');
     if (!(minimum >= 0)) return setError('Minimum payment must be 0 or more.');
+    const day = Number(dueDay);
+    if (!(day >= 1 && day <= 31))
+      return setError('Pick the day your payment is due.');
+
+    // Validation above is synchronous, so this still runs inside the tap.
+    // It must start before any await: Safari ignores later permission prompts.
+    const permission =
+      remind && support === 'supported' ? requestPermission() : null;
 
     setSubmitting(true);
     try {
@@ -78,16 +102,22 @@ export function Onboarding() {
         interestRate: rate,
         minimumPayment: minimum,
         strategy,
+        paymentDueDay: day,
       });
+      const reminders = permission
+        ? await turnOnReminders(user.id, permission)
+        : 'off';
       // Activation event. No dollar amounts, just the shape of the debt.
       posthog.capture('debt_created', {
         strategy,
         forgiveness_track: forgivenessTrack,
         percent_paid_off: percentPaidOff(original, current),
         has_interest: rate > 0,
+        reminders,
       });
       setDebt(created);
-      navigate('/home', { replace: true });
+      if (support === 'needs-install') setShowInstallGuide(true);
+      else navigate('/home', { replace: true });
     } catch (err) {
       posthog.captureException(err, { flow: 'onboarding_create_debt' });
       setError(saveErrorMessage(err, 'Could not save your debt.'));
@@ -194,6 +224,51 @@ export function Onboarding() {
           </select>
         </Field>
 
+        <Field label="When is your monthly payment due?">
+          <select
+            required
+            value={dueDay}
+            onChange={(e) => setDueDay(e.target.value)}
+            className={inputClass}
+          >
+            <option value="" disabled>
+              Pick a day of the month
+            </option>
+            {DUE_DAYS.map((d) => (
+              <option key={d} value={d}>
+                The {ordinal(d)}
+              </option>
+            ))}
+          </select>
+        </Field>
+
+        {support === 'supported' && (
+          <label className="flex items-start gap-2 text-sm text-slate-300">
+            <input
+              type="checkbox"
+              checked={remind}
+              onChange={(e) => setRemind(e.target.checked)}
+              className="mt-0.5 accent-emerald-500"
+            />
+            <span>
+              Send me a reminder that morning to log my payment
+              {Number(dueDay) > 28 && (
+                <span className="block text-xs text-slate-500">
+                  In shorter months, you’ll get it on the last day.
+                </span>
+              )}
+            </span>
+          </label>
+        )}
+
+        {support === 'needs-install' && (
+          <p className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 text-sm text-slate-400">
+            Want a reminder on payment day? On iPhone, add Penge to your Home
+            Screen first (Share → Add to Home Screen), then turn reminders on in
+            Settings.
+          </p>
+        )}
+
         {forgivenessTrack && (
           <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
             Good to know — on this plan, paying extra isn’t always better and
@@ -217,6 +292,25 @@ export function Onboarding() {
       </form>
     </main>
   );
+}
+
+/**
+ * Subscribe this device and record its timezone. Never blocks onboarding: if
+ * anything fails, the debt is still saved and reminders can be turned on in
+ * Settings.
+ */
+async function turnOnReminders(
+  userId: string,
+  permission: Promise<NotificationPermission>,
+): Promise<'on' | 'denied' | 'failed'> {
+  try {
+    await saveTimezone(userId);
+    const result = await enablePushOnThisDevice(permission);
+    return result === 'enabled' ? 'on' : 'denied';
+  } catch (err) {
+    posthog.captureException(err, { flow: 'onboarding_enable_reminders' });
+    return 'failed';
+  }
 }
 
 const inputClass =
