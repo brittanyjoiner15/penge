@@ -7,6 +7,7 @@ import type { Payment } from '@/lib/supabase/types';
 import { formatMoney, formatMoneyCents } from '@/lib/format';
 import { daysSinceLastPayment, estimatePaymentSplit } from '@/lib/interest';
 import { percentPaidOff, posthog } from '@/lib/analytics';
+import { saveErrorMessage } from '@/lib/errors';
 
 export function LogPayment() {
   const { debt, setDebt } = useDebt();
@@ -118,9 +119,7 @@ export function LogPayment() {
       navigate('/celebrate', { replace: true, state: celebration });
     } catch (err) {
       posthog.captureException(err, { flow: 'log_payment' });
-      setError(
-        err instanceof Error ? err.message : 'Could not log your payment.',
-      );
+      setError(saveErrorMessage(err, 'Could not log your payment.'));
     } finally {
       setSubmitting(false);
     }

@@ -5,6 +5,7 @@ import { useDebt } from '@/app/DebtContext';
 import { createDebt } from '@/lib/debts';
 import type { DebtStrategy } from '@/lib/supabase/types';
 import { percentPaidOff, posthog } from '@/lib/analytics';
+import { saveErrorMessage } from '@/lib/errors';
 
 const STRATEGIES: { value: DebtStrategy; label: string; hint: string }[] = [
   {
@@ -89,9 +90,7 @@ export function Onboarding() {
       navigate('/home', { replace: true });
     } catch (err) {
       posthog.captureException(err, { flow: 'onboarding_create_debt' });
-      setError(
-        err instanceof Error ? err.message : 'Could not save your debt.',
-      );
+      setError(saveErrorMessage(err, 'Could not save your debt.'));
     } finally {
       setSubmitting(false);
     }
